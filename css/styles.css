@@ -1304,18 +1304,23 @@ body {
     gap: 4px;
 }
 
-/* Google Maps button - works for all popup types */
-.google-maps-btn {
-    display: block;
-    width: 100%;
+/* Maps buttons container */
+.maps-buttons {
+    display: flex;
+    gap: var(--spacing-sm);
     margin-top: var(--spacing-md);
+}
+
+/* Google Maps button */
+.google-maps-btn {
+    flex: 1;
     padding: var(--spacing-sm) var(--spacing-md);
     background: #4285F4;
     color: white;
     text-decoration: none;
     text-align: center;
     font-weight: 600;
-    font-size: var(--font-size-md);
+    font-size: var(--font-size-sm);
     border-radius: var(--radius-md);
     transition: background 0.2s;
 }
@@ -1323,6 +1328,25 @@ body {
 .google-maps-btn:hover {
     background: #3367D6;
     color: white;
+}
+
+/* Street View button */
+.street-view-btn {
+    flex: 1;
+    padding: var(--spacing-sm) var(--spacing-md);
+    background: #F4B400;
+    color: #333;
+    text-decoration: none;
+    text-align: center;
+    font-weight: 600;
+    font-size: var(--font-size-sm);
+    border-radius: var(--radius-md);
+    transition: background 0.2s;
+}
+
+.street-view-btn:hover {
+    background: #E0A800;
+    color: #333;
 }
 
 /* ==========================================================================

@@ -55,10 +55,14 @@ export function formatPopupContent(properties, layerName, latlng = null) {
         }
     }
 
-    // Add Google Maps button if coordinates are provided
+    // Add Google Maps buttons if coordinates are provided
     if (latlng && latlng.lat && latlng.lng) {
         const googleMapsUrl = `https://www.google.com/maps?q=${latlng.lat},${latlng.lng}`;
-        html += `<a href="${googleMapsUrl}" target="_blank" rel="noopener noreferrer" class="google-maps-btn">📍 View in Google Maps</a>`;
+        const streetViewUrl = `https://www.google.com/maps/@${latlng.lat},${latlng.lng},3a,75y,0h,90t/data=!3m4!1e1!3m2!1s!2e0`;
+        html += `<div class="maps-buttons">`;
+        html += `<a href="${googleMapsUrl}" target="_blank" rel="noopener noreferrer" class="google-maps-btn">📍 Maps</a>`;
+        html += `<a href="${streetViewUrl}" target="_blank" rel="noopener noreferrer" class="street-view-btn">🚶 Street View</a>`;
+        html += `</div>`;
     }
 
     html += '</div>';
