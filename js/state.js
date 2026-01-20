@@ -16,7 +16,8 @@ let currentBasemap = 'streets';
 const layerStyles = {
     paths: { ...DEFAULT_LAYER_STYLES.paths },
     lanes: { ...DEFAULT_LAYER_STYLES.lanes },
-    crossings: { ...DEFAULT_LAYER_STYLES.paths }
+    crossings: { ...DEFAULT_LAYER_STYLES.paths },
+    collisions: { ...DEFAULT_LAYER_STYLES.paths }
 };
 
 // Custom layer styles
@@ -26,14 +27,16 @@ const customLayerStyles = {};
 const filterColors = {
     paths: { enabled: false, field: null, colors: {} },
     lanes: { enabled: false, field: null, colors: {} },
-    crossings: { enabled: false, field: null, colors: {} }
+    crossings: { enabled: false, field: null, colors: {} },
+    collisions: { enabled: false, field: null, colors: {} }
 };
 
 // Core layer storage
 const coreLayers = {
     paths: { layer: null, data: null, filteredData: null, filters: {} },
     lanes: { layer: null, data: null, filteredData: null, filters: {} },
-    crossings: { layer: null, data: null, filteredData: null, filters: {} }
+    crossings: { layer: null, data: null, filteredData: null, filters: {} },
+    collisions: { layer: null, data: null, filteredData: null, filters: {} }
 };
 
 // Custom layers storage
@@ -47,6 +50,7 @@ let selectionBounds = null;
 let selectedFeatures = {
     paths: [],
     lanes: [],
+    collisions: [],
     custom: {}
 };
 let selectionStartPoint = null;
@@ -191,7 +195,7 @@ export function generateLayerId() {
 
 // Reset selected features
 export function resetSelectedFeatures() {
-    selectedFeatures = { paths: [], lanes: [], custom: {} };
+    selectedFeatures = { paths: [], lanes: [], collisions: [], custom: {} };
 }
 
 // Reset feedback filters

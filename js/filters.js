@@ -96,6 +96,10 @@ export function updateFilterPanel() {
         html += buildFilterSection('lanes', 'Cycle Lanes', coreLayers.lanes.data.features, coreLayers.lanes.filters);
     }
 
+    if (coreLayers.collisions && coreLayers.collisions.data) {
+        html += buildFilterSection('collisions', '⚡ Cyclist Collisions', coreLayers.collisions.data.features, coreLayers.collisions.filters);
+    }
+
     // Feedback layer filters
     if (feedbackData.features.length > 0) {
         html += buildFeedbackFilterSection();
@@ -418,7 +422,7 @@ export function updateCategoricalFilter(layerId, field, value, isChecked) {
     const customLayers = state.getCustomLayers();
 
     let layerInfo;
-    if (layerId === 'paths' || layerId === 'lanes') {
+    if (layerId === 'paths' || layerId === 'lanes' || layerId === 'collisions') {
         layerInfo = coreLayers[layerId];
     } else {
         layerInfo = customLayers[layerId];
@@ -455,7 +459,7 @@ export function updateNumericFilter(layerId, field, bound, value) {
     const customLayers = state.getCustomLayers();
 
     let layerInfo;
-    if (layerId === 'paths' || layerId === 'lanes') {
+    if (layerId === 'paths' || layerId === 'lanes' || layerId === 'collisions') {
         layerInfo = coreLayers[layerId];
     } else {
         layerInfo = customLayers[layerId];
@@ -482,7 +486,7 @@ export function selectAllValues(layerId, field) {
     const customLayers = state.getCustomLayers();
 
     let layerInfo;
-    if (layerId === 'paths' || layerId === 'lanes') {
+    if (layerId === 'paths' || layerId === 'lanes' || layerId === 'collisions') {
         layerInfo = coreLayers[layerId];
     } else {
         layerInfo = customLayers[layerId];
@@ -508,7 +512,7 @@ export function selectNoneValues(layerId, field) {
     const customLayers = state.getCustomLayers();
 
     let layerInfo;
-    if (layerId === 'paths' || layerId === 'lanes') {
+    if (layerId === 'paths' || layerId === 'lanes' || layerId === 'collisions') {
         layerInfo = coreLayers[layerId];
     } else {
         layerInfo = customLayers[layerId];
@@ -532,7 +536,7 @@ export function clearFilters(layerId) {
     const customLayers = state.getCustomLayers();
 
     let layerInfo;
-    if (layerId === 'paths' || layerId === 'lanes') {
+    if (layerId === 'paths' || layerId === 'lanes' || layerId === 'collisions') {
         layerInfo = coreLayers[layerId];
     } else {
         layerInfo = customLayers[layerId];

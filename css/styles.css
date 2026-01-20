@@ -1147,6 +1147,73 @@ body {
 
 .feedback-popup .feedback-images {
     margin: var(--spacing-sm) 0;
+}
+
+/* ==========================================================================
+   Collision Markers and Popups
+   ========================================================================== */
+
+.collision-marker {
+    background: none;
+    border: none;
+}
+
+.collision-icon {
+    font-size: 20px;
+    text-shadow: 0 0 3px #fff, 0 0 6px #fff;
+    filter: drop-shadow(0 1px 2px rgba(0,0,0,0.3));
+    color: #dc3545;
+}
+
+.collision-popup {
+    min-width: 220px;
+    max-width: 300px;
+}
+
+.collision-popup .collision-severity {
+    font-weight: 700;
+    font-size: var(--font-size-lg);
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border-radius: var(--radius-md);
+    margin-bottom: var(--spacing-sm);
+    text-align: center;
+}
+
+.collision-popup .severity-fatal {
+    background: #dc3545;
+    color: white;
+}
+
+.collision-popup .severity-injury {
+    background: #fd7e14;
+    color: white;
+}
+
+.collision-popup .severity-property {
+    background: #ffc107;
+    color: #333;
+}
+
+.collision-popup .collision-type {
+    font-size: var(--font-size-base);
+    color: var(--color-text);
+    font-weight: 600;
+    margin-bottom: var(--spacing-sm);
+    padding-bottom: var(--spacing-sm);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.collision-popup .collision-details {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+}
+
+.collision-popup .collision-details div {
+    margin: var(--spacing-xs) 0;
+}
+
+.collision-popup .collision-details strong {
+    color: var(--color-text);
     display: flex;
     flex-wrap: wrap;
     gap: 4px;

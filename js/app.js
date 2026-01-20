@@ -93,6 +93,8 @@ function applyLayerFilters(layerId) {
         applyPathsFilters();
     } else if (layerId === 'lanes') {
         applyLanesFilters();
+    } else if (layerId === 'collisions') {
+        applyCollisionFilters();
     } else {
         applyCustomLayerFilters(layerId);
     }
@@ -126,11 +128,136 @@ const DATASET_URLS = {
         url: 'ACTGOV_On_Road_Cycle_Lane_Assets_8201704897412695020.geojson',
         type: 'lanes',
         name: 'Onroad Cycle Lane'
+    },
+    'cyclist-collisions': {
+        url: 'Cyclist_Crashes_20260120.csv',
+        type: 'collisions',
+        name: 'Cyclist Collisions',
+        isCSV: true
     }
 };
 
 /**
- * Quick load a dataset from included GeoJSON files
+ * Parse CSV text into an array of objects
+ * @param {string} csvText - Raw CSV text
+ * @returns {Array} Array of row objects
+ */
+function parseCSV(csvText) {
+    const lines = csvText.trim().split('\n');
+    if (lines.length < 2) return [];
+
+    // Parse header row (remove quotes)
+    const headers = lines[0].split(',').map(h => h.replace(/^"|"$/g, '').trim());
+
+    const rows = [];
+    for (let i = 1; i < lines.length; i++) {
+        const values = [];
+        let current = '';
+        let inQuotes = false;
+
+        for (const char of lines[i]) {
+            if (char === '"') {
+                inQuotes = !inQuotes;
+            } else if (char === ',' && !inQuotes) {
+                values.push(current.trim());
+                current = '';
+            } else {
+                current += char;
+            }
+        }
+        values.push(current.trim());
+
+        if (values.length === headers.length) {
+            const row = {};
+            headers.forEach((header, idx) => {
+                row[header] = values[idx];
+            });
+            rows.push(row);
+        }
+    }
+    return rows;
+}
+
+/**
+ * Convert hour from 12-hour format to hour range label
+ * @param {string} timeStr - Time string like "09:45 AM"
+ * @returns {string} Hour range like "9 AM - 10 AM"
+ */
+function getHourRange(timeStr) {
+    if (!timeStr) return 'Unknown';
+    const match = timeStr.match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+    if (!match) return 'Unknown';
+
+    let hour = parseInt(match[1]);
+    const ampm = match[3].toUpperCase();
+
+    // Convert to 24-hour for sorting, then back to 12-hour range
+    if (ampm === 'PM' && hour !== 12) hour += 12;
+    if (ampm === 'AM' && hour === 12) hour = 0;
+
+    // Create hour range label
+    const startHour = hour;
+    const endHour = (hour + 1) % 24;
+
+    const formatHour = (h) => {
+        if (h === 0) return '12 AM';
+        if (h === 12) return '12 PM';
+        if (h < 12) return `${h} AM`;
+        return `${h - 12} PM`;
+    };
+
+    return `${formatHour(startHour)} - ${formatHour(endHour)}`;
+}
+
+/**
+ * Extract year from date string
+ * @param {string} dateStr - Date string like "12 March 2024"
+ * @returns {string} Year string
+ */
+function extractYear(dateStr) {
+    if (!dateStr) return 'Unknown';
+    const match = dateStr.match(/(\d{4})/);
+    return match ? match[1] : 'Unknown';
+}
+
+/**
+ * Convert collision CSV data to GeoJSON
+ * @param {Array} rows - Parsed CSV rows
+ * @returns {Object} GeoJSON FeatureCollection
+ */
+function collisionCSVToGeoJSON(rows) {
+    const features = rows
+        .filter(row => row.LATITUDE && row.LONGITUDE)
+        .map(row => {
+            const lat = parseFloat(row.LATITUDE);
+            const lng = parseFloat(row.LONGITUDE);
+
+            if (isNaN(lat) || isNaN(lng)) return null;
+
+            // Add computed fields for filtering
+            const properties = { ...row };
+            properties.YEAR = extractYear(row.CRASH_DATE);
+            properties.HOUR_RANGE = getHourRange(row.CRASH_TIME);
+
+            return {
+                type: 'Feature',
+                geometry: {
+                    type: 'Point',
+                    coordinates: [lng, lat]
+                },
+                properties
+            };
+        })
+        .filter(f => f !== null);
+
+    return {
+        type: 'FeatureCollection',
+        features
+    };
+}
+
+/**
+ * Quick load a dataset from included GeoJSON or CSV files
  * @param {string} datasetId - Dataset identifier
  */
 async function quickLoadDataset(datasetId) {
@@ -154,7 +281,15 @@ async function quickLoadDataset(datasetId) {
         targetButton.textContent = 'Loading...';
     }
 
-    const success = await loadCoreDatasetFromUrl(dataset.url, dataset.type, dataset.name);
+    let success = false;
+
+    if (dataset.isCSV) {
+        // Handle CSV file (collisions)
+        success = await loadCollisionDataFromUrl(dataset.url, dataset.name);
+    } else {
+        // Handle GeoJSON file
+        success = await loadCoreDatasetFromUrl(dataset.url, dataset.type, dataset.name);
+    }
 
     if (targetButton) {
         targetButton.disabled = false;
@@ -164,6 +299,169 @@ async function quickLoadDataset(datasetId) {
         } else {
             targetButton.textContent = dataset.name;
         }
+    }
+}
+
+/**
+ * Create collision marker icon (red lightning bolt)
+ * @returns {L.DivIcon} Leaflet div icon
+ */
+function createCollisionIcon() {
+    return L.divIcon({
+        className: 'collision-marker',
+        html: '<div class="collision-icon">⚡</div>',
+        iconSize: [24, 24],
+        iconAnchor: [12, 12],
+        popupAnchor: [0, -12]
+    });
+}
+
+/**
+ * Format collision popup content
+ * @param {Object} properties - Feature properties
+ * @returns {string} HTML content
+ */
+function formatCollisionPopup(properties) {
+    const severityClass = properties.SEVERITY === 'Fatal' ? 'severity-fatal' :
+                          properties.SEVERITY === 'Injury' ? 'severity-injury' : 'severity-property';
+
+    let html = `<div class="collision-popup">`;
+    html += `<div class="collision-severity ${severityClass}">${properties.SEVERITY || 'Unknown'}</div>`;
+    html += `<div class="collision-type">${properties.CRASH_TYPE || 'Unknown type'}</div>`;
+    html += `<div class="collision-details">`;
+    html += `<div><strong>Date:</strong> ${properties.CRASH_DATE || 'Unknown'}</div>`;
+    html += `<div><strong>Time:</strong> ${properties.CRASH_TIME || 'Unknown'}</div>`;
+    html += `<div><strong>Location:</strong> ${properties.REPORTED_LOCATION || 'Unknown'}</div>`;
+    html += `<div><strong>Cyclists involved:</strong> ${properties.CYCLISTS || 'Unknown'}</div>`;
+    html += `<div><strong>Crash ID:</strong> ${properties.CRASH_ID || 'Unknown'}</div>`;
+    html += `</div></div>`;
+    return html;
+}
+
+/**
+ * Load collision data from CSV URL
+ * @param {string} url - URL to the CSV file
+ * @param {string} displayName - Display name for the layer
+ * @returns {boolean} Success status
+ */
+async function loadCollisionDataFromUrl(url, displayName) {
+    const map = state.getMap();
+    const coreLayers = state.getCoreLayers();
+
+    try {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`Failed to fetch: ${response.statusText}`);
+        const csvText = await response.text();
+
+        // Parse CSV and convert to GeoJSON
+        const rows = parseCSV(csvText);
+        const geojson = collisionCSVToGeoJSON(rows);
+
+        if (geojson.features.length === 0) {
+            throw new Error('No valid collision data found in CSV');
+        }
+
+        if (coreLayers.collisions.layer) {
+            map.removeLayer(coreLayers.collisions.layer);
+        }
+
+        coreLayers.collisions.data = geojson;
+        coreLayers.collisions.filteredData = geojson;
+        coreLayers.collisions.filters = {};
+
+        // Create layer with custom lightning bolt markers
+        const collisionIcon = createCollisionIcon();
+
+        coreLayers.collisions.layer = L.geoJSON(geojson, {
+            pointToLayer: function(feature, latlng) {
+                return L.marker(latlng, { icon: collisionIcon });
+            },
+            onEachFeature: function(feature, layer) {
+                layer.bindPopup(formatCollisionPopup(feature.properties));
+            }
+        }).addTo(map);
+
+        // Add visibility toggle checkbox if not exists
+        const toggleContainer = document.getElementById('feedbackLayerControls');
+        if (!document.getElementById('toggleCollisions')) {
+            const checkboxHtml = `
+                <div class="layer-toggle" style="margin-top: 8px;">
+                    <input type="checkbox" id="toggleCollisions" checked onchange="window.appCallbacks.toggleCollisionLayer()">
+                    <label for="toggleCollisions">⚡ Cyclist Collisions</label>
+                </div>`;
+            toggleContainer.insertAdjacentHTML('beforeend', checkboxHtml);
+            toggleContainer.style.display = 'block';
+        } else {
+            document.getElementById('toggleCollisions').checked = true;
+        }
+
+        // Show collision legend
+        const collisionLegendHeader = document.getElementById('collisionLegendHeader');
+        const collisionLegend = document.getElementById('collisionLegend');
+        if (collisionLegendHeader) collisionLegendHeader.style.display = 'block';
+        if (collisionLegend) collisionLegend.style.display = 'block';
+
+        fitMapToAllLayers();
+        updateStats();
+        updateFilterPanel();
+
+        return true;
+    } catch (err) {
+        console.error('Error loading collision data:', err);
+        alert('Error loading collision data: ' + err.message);
+        return false;
+    }
+}
+
+/**
+ * Toggle collision layer visibility
+ */
+function toggleCollisionLayer() {
+    const map = state.getMap();
+    const coreLayers = state.getCoreLayers();
+
+    if (coreLayers.collisions.layer) {
+        const checkbox = document.getElementById('toggleCollisions');
+        if (checkbox && checkbox.checked) {
+            map.addLayer(coreLayers.collisions.layer);
+        } else {
+            map.removeLayer(coreLayers.collisions.layer);
+        }
+    }
+}
+
+/**
+ * Apply filters to collision layer and recreate it
+ */
+function applyCollisionFilters() {
+    const map = state.getMap();
+    const coreLayers = state.getCoreLayers();
+
+    if (!coreLayers.collisions.data) return;
+
+    if (coreLayers.collisions.layer) {
+        map.removeLayer(coreLayers.collisions.layer);
+    }
+
+    // Apply filters
+    const filteredData = applyFilters(coreLayers.collisions.data, coreLayers.collisions.filters);
+    coreLayers.collisions.filteredData = filteredData;
+
+    // Recreate layer
+    const collisionIcon = createCollisionIcon();
+
+    coreLayers.collisions.layer = L.geoJSON(filteredData, {
+        pointToLayer: function(feature, latlng) {
+            return L.marker(latlng, { icon: collisionIcon });
+        },
+        onEachFeature: function(feature, layer) {
+            layer.bindPopup(formatCollisionPopup(feature.properties));
+        }
+    });
+
+    const checkbox = document.getElementById('toggleCollisions');
+    if (checkbox && checkbox.checked) {
+        coreLayers.collisions.layer.addTo(map);
     }
 }
 
@@ -326,6 +624,7 @@ async function init() {
         toggleCoreLayer,
         toggleCustomLayer,
         removeCustomLayer,
+        toggleCollisionLayer,
         applyPreset,
 
         // Filters
