@@ -304,13 +304,32 @@ async function quickLoadDataset(datasetId) {
 }
 
 /**
- * Create collision marker icon (red lightning bolt)
+ * Get severity color for collision marker
+ * @param {string} severity - Severity level (Fatal, Injury, Property Damage Only)
+ * @returns {string} Color hex code
+ */
+function getSeverityColor(severity) {
+    switch (severity) {
+        case 'Fatal':
+            return '#dc3545'; // Red
+        case 'Injury':
+            return '#fd7e14'; // Orange
+        case 'Property Damage Only':
+        default:
+            return '#ffc107'; // Yellow
+    }
+}
+
+/**
+ * Create collision marker icon (lightning bolt colored by severity)
+ * @param {string} severity - Severity level for color coding
  * @returns {L.DivIcon} Leaflet div icon
  */
-function createCollisionIcon() {
+function createCollisionIcon(severity) {
+    const color = getSeverityColor(severity);
     return L.divIcon({
         className: 'collision-marker',
-        html: '<div class="collision-icon">⚡</div>',
+        html: `<div class="collision-icon" style="color: ${color}; text-shadow: 0 0 3px rgba(0,0,0,0.5);">⚡</div>`,
         iconSize: [24, 24],
         iconAnchor: [12, 12],
         popupAnchor: [0, -12]
@@ -326,6 +345,11 @@ function formatCollisionPopup(properties) {
     const severityClass = properties.SEVERITY === 'Fatal' ? 'severity-fatal' :
                           properties.SEVERITY === 'Injury' ? 'severity-injury' : 'severity-property';
 
+    // Build Google Maps URL with coordinates
+    const lat = properties.LATITUDE;
+    const lng = properties.LONGITUDE;
+    const googleMapsUrl = `https://www.google.com/maps?q=${lat},${lng}`;
+
     let html = `<div class="collision-popup">`;
     html += `<div class="collision-severity ${severityClass}">${properties.SEVERITY || 'Unknown'}</div>`;
     html += `<div class="collision-type">${properties.CRASH_TYPE || 'Unknown type'}</div>`;
@@ -335,7 +359,9 @@ function formatCollisionPopup(properties) {
     html += `<div><strong>Location:</strong> ${properties.REPORTED_LOCATION || 'Unknown'}</div>`;
     html += `<div><strong>Cyclists involved:</strong> ${properties.CYCLISTS || 'Unknown'}</div>`;
     html += `<div><strong>Crash ID:</strong> ${properties.CRASH_ID || 'Unknown'}</div>`;
-    html += `</div></div>`;
+    html += `</div>`;
+    html += `<a href="${googleMapsUrl}" target="_blank" rel="noopener noreferrer" class="google-maps-btn">📍 View in Google Maps</a>`;
+    html += `</div>`;
     return html;
 }
 
@@ -370,12 +396,11 @@ async function loadCollisionDataFromUrl(url, displayName) {
         coreLayers.collisions.filteredData = geojson;
         coreLayers.collisions.filters = {};
 
-        // Create layer with custom lightning bolt markers
-        const collisionIcon = createCollisionIcon();
-
+        // Create layer with custom lightning bolt markers colored by severity
         coreLayers.collisions.layer = L.geoJSON(geojson, {
             pointToLayer: function(feature, latlng) {
-                return L.marker(latlng, { icon: collisionIcon });
+                const severity = feature.properties.SEVERITY;
+                return L.marker(latlng, { icon: createCollisionIcon(severity) });
             },
             onEachFeature: function(feature, layer) {
                 layer.bindPopup(formatCollisionPopup(feature.properties));
@@ -448,12 +473,11 @@ function applyCollisionFilters() {
     const filteredData = applyFilters(coreLayers.collisions.data, coreLayers.collisions.filters);
     coreLayers.collisions.filteredData = filteredData;
 
-    // Recreate layer
-    const collisionIcon = createCollisionIcon();
-
+    // Recreate layer with severity-colored markers
     coreLayers.collisions.layer = L.geoJSON(filteredData, {
         pointToLayer: function(feature, latlng) {
-            return L.marker(latlng, { icon: collisionIcon });
+            const severity = feature.properties.SEVERITY;
+            return L.marker(latlng, { icon: createCollisionIcon(severity) });
         },
         onEachFeature: function(feature, layer) {
             layer.bindPopup(formatCollisionPopup(feature.properties));

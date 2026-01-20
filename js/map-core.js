@@ -21,10 +21,10 @@ export function initMap() {
     }
     state.setBasemap('none', null);
 
-    // Add default basemap
+    // Add default basemap (light theme for better visibility)
     const basemaps = state.getBasemaps();
-    basemaps.streets.addTo(map);
-    state.setCurrentBasemap('streets');
+    basemaps.light.addTo(map);
+    state.setCurrentBasemap('light');
 
     return map;
 }

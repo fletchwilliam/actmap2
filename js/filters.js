@@ -11,6 +11,10 @@ import { getAvailableFilterFields, getUniqueValues, formatFieldName } from './ut
 let applyLayerFiltersCallback = null;
 let updateFeedbackLayerCallback = null;
 
+// Debounce timer for time range slider
+let timeRangeDebounceTimer = null;
+const TIME_RANGE_DEBOUNCE_MS = 150;
+
 /**
  * Set callback functions for cross-module communication
  */
@@ -643,7 +647,7 @@ export function updateTimeRangeFilter(layerId, bound, value) {
         layerInfo.filters['HOUR_RANGE'].hourMax = Math.max(hour, otherValue);
     }
 
-    // Update label
+    // Update label immediately for visual feedback
     const label = document.getElementById(`timeRangeLabel-${layerId}`);
     if (label) {
         const minH = layerInfo.filters['HOUR_RANGE'].hourMin;
@@ -651,7 +655,13 @@ export function updateTimeRangeFilter(layerId, bound, value) {
         label.textContent = `${formatHourDisplay(minH)} - ${formatHourDisplay(maxH)}`;
     }
 
-    if (applyLayerFiltersCallback) applyLayerFiltersCallback(layerId);
+    // Debounce the actual filter application for smooth slider experience
+    if (timeRangeDebounceTimer) {
+        clearTimeout(timeRangeDebounceTimer);
+    }
+    timeRangeDebounceTimer = setTimeout(() => {
+        if (applyLayerFiltersCallback) applyLayerFiltersCallback(layerId);
+    }, TIME_RANGE_DEBOUNCE_MS);
 }
 
 export function clearFilters(layerId) {
