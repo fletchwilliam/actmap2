@@ -15,6 +15,25 @@ let getLayerStyleCallback = null;
 let applyFiltersCallback = null;
 
 /**
+ * Get coordinates from a Leaflet layer for Google Maps link
+ * @param {L.Layer} layer - Leaflet layer
+ * @returns {Object} Object with lat and lng properties
+ */
+function getLayerCoordinates(layer) {
+    // For point features (markers, circleMarkers)
+    if (layer.getLatLng) {
+        const latlng = layer.getLatLng();
+        return { lat: latlng.lat, lng: latlng.lng };
+    }
+    // For line/polygon features, use the center of bounds
+    if (layer.getBounds) {
+        const center = layer.getBounds().getCenter();
+        return { lat: center.lat, lng: center.lng };
+    }
+    return null;
+}
+
+/**
  * Set callback functions for cross-module communication
  */
 export function setLayerCallbacks(callbacks) {
@@ -54,7 +73,7 @@ export function createLayerFromGeoJSON(geojson, color, geometryType, layerName, 
                 });
             },
             onEachFeature: function(feature, layer) {
-                layer.bindPopup(formatPopupContent(feature.properties, layerName));
+                layer.bindPopup(formatPopupContent(feature.properties, layerName, getLayerCoordinates(layer)));
             }
         });
     } else if (actualType === 'line') {
@@ -68,7 +87,7 @@ export function createLayerFromGeoJSON(geojson, color, geometryType, layerName, 
                 lineJoin: styles.lineJoin || 'round'
             },
             onEachFeature: function(feature, layer) {
-                layer.bindPopup(formatPopupContent(feature.properties, layerName));
+                layer.bindPopup(formatPopupContent(feature.properties, layerName, getLayerCoordinates(layer)));
                 if (attachFeedbackClickHandlerCallback) {
                     attachFeedbackClickHandlerCallback(layer, feature);
                 }
@@ -85,7 +104,7 @@ export function createLayerFromGeoJSON(geojson, color, geometryType, layerName, 
                 dashArray: styles.dashArray || ''
             },
             onEachFeature: function(feature, layer) {
-                layer.bindPopup(formatPopupContent(feature.properties, layerName));
+                layer.bindPopup(formatPopupContent(feature.properties, layerName, getLayerCoordinates(layer)));
             }
         });
     }
@@ -145,7 +164,7 @@ export async function loadCoreDatasetFromUrl(url, type, displayName) {
                 });
             },
             onEachFeature: function(feature, layer) {
-                layer.bindPopup(formatPopupContent(feature.properties, displayName));
+                layer.bindPopup(formatPopupContent(feature.properties, displayName, getLayerCoordinates(layer)));
                 if (attachFeedbackClickHandlerCallback) {
                     attachFeedbackClickHandlerCallback(layer, feature);
                 }
@@ -198,7 +217,7 @@ export function loadCoreDataset(input, type) {
                     return { color, weight: 3, opacity: 0.8 };
                 },
                 onEachFeature: function(feature, layer) {
-                    layer.bindPopup(formatPopupContent(feature.properties, layerName));
+                    layer.bindPopup(formatPopupContent(feature.properties, layerName, getLayerCoordinates(layer)));
                     if (attachFeedbackClickHandlerCallback) {
                         attachFeedbackClickHandlerCallback(layer, feature);
                     }
@@ -514,7 +533,7 @@ export function applyPathsFilters() {
             return { color: getPathColor(feature?.properties?.ASSET_SUB_TYPE), weight: 3, opacity: 0.8 };
         },
         onEachFeature: function(feature, layer) {
-            layer.bindPopup(formatPopupContent(feature.properties, 'Community Path'));
+            layer.bindPopup(formatPopupContent(feature.properties, 'Community Path', getLayerCoordinates(layer)));
             if (attachFeedbackClickHandlerCallback) {
                 attachFeedbackClickHandlerCallback(layer, feature);
             }
@@ -552,7 +571,7 @@ export function applyLanesFilters() {
             return { color: getLaneColor(feature?.properties?.ASSET_SUB_TYPE), weight: 5, opacity: 0.9 };
         },
         onEachFeature: function(feature, layer) {
-            layer.bindPopup(formatPopupContent(feature.properties, 'Cycle Lane'));
+            layer.bindPopup(formatPopupContent(feature.properties, 'Cycle Lane', getLayerCoordinates(layer)));
             if (attachFeedbackClickHandlerCallback) {
                 attachFeedbackClickHandlerCallback(layer, feature);
             }
