@@ -27,9 +27,10 @@ export function getLaneColor(subType) {
  * Format popup content for a feature
  * @param {Object} properties - Feature properties
  * @param {string} layerName - Name of the layer
+ * @param {Object} latlng - Optional coordinates {lat, lng} for Google Maps link
  * @returns {string} HTML content for the popup
  */
-export function formatPopupContent(properties, layerName) {
+export function formatPopupContent(properties, layerName, latlng = null) {
     let html = '<div class="popup-content">';
 
     const titleFields = ['ASSET_NAME', 'NAME', 'name', 'DESCRIPTION', 'description', 'ID', 'id', 'OBJECTID'];
@@ -52,6 +53,12 @@ export function formatPopupContent(properties, layerName) {
             }
             html += `<div class="property"><span class="property-label">${key}:</span> ${displayValue}</div>`;
         }
+    }
+
+    // Add Google Maps button if coordinates are provided
+    if (latlng && latlng.lat && latlng.lng) {
+        const googleMapsUrl = `https://www.google.com/maps?q=${latlng.lat},${latlng.lng}`;
+        html += `<a href="${googleMapsUrl}" target="_blank" rel="noopener noreferrer" class="google-maps-btn">📍 View in Google Maps</a>`;
     }
 
     html += '</div>';
