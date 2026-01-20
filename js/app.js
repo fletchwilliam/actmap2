@@ -345,10 +345,11 @@ function formatCollisionPopup(properties) {
     const severityClass = properties.SEVERITY === 'Fatal' ? 'severity-fatal' :
                           properties.SEVERITY === 'Injury' ? 'severity-injury' : 'severity-property';
 
-    // Build Google Maps URL with coordinates
+    // Build Google Maps URLs with coordinates
     const lat = properties.LATITUDE;
     const lng = properties.LONGITUDE;
     const googleMapsUrl = `https://www.google.com/maps?q=${lat},${lng}`;
+    const streetViewUrl = `https://www.google.com/maps/@${lat},${lng},3a,75y,0h,90t/data=!3m4!1e1!3m2!1s!2e0`;
 
     let html = `<div class="collision-popup">`;
     html += `<div class="collision-severity ${severityClass}">${properties.SEVERITY || 'Unknown'}</div>`;
@@ -360,7 +361,10 @@ function formatCollisionPopup(properties) {
     html += `<div><strong>Cyclists involved:</strong> ${properties.CYCLISTS || 'Unknown'}</div>`;
     html += `<div><strong>Crash ID:</strong> ${properties.CRASH_ID || 'Unknown'}</div>`;
     html += `</div>`;
-    html += `<a href="${googleMapsUrl}" target="_blank" rel="noopener noreferrer" class="google-maps-btn">📍 View in Google Maps</a>`;
+    html += `<div class="maps-buttons">`;
+    html += `<a href="${googleMapsUrl}" target="_blank" rel="noopener noreferrer" class="google-maps-btn">📍 Maps</a>`;
+    html += `<a href="${streetViewUrl}" target="_blank" rel="noopener noreferrer" class="street-view-btn">🚶 Street View</a>`;
+    html += `</div>`;
     html += `</div>`;
     return html;
 }
