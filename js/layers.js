@@ -448,6 +448,27 @@ export function updateStats() {
         html += '</div></details></div>';
     }
 
+    if (coreLayers.collisions && coreLayers.collisions.data) {
+        const allFeatures = coreLayers.collisions.data.features;
+        const filteredFeatures = coreLayers.collisions.filteredData?.features || allFeatures;
+
+        const severityCounts = {};
+        filteredFeatures.forEach(f => {
+            const severity = f.properties.SEVERITY || 'Unknown';
+            severityCounts[severity] = (severityCounts[severity] || 0) + 1;
+        });
+
+        html += '<div style="margin-bottom: 10px;">';
+        html += '<strong>⚡ Cyclist Collisions</strong>';
+        html += `<div class="stat-row"><span>Showing:</span><span class="stat-value">${filteredFeatures.length} / ${allFeatures.length}</span></div>`;
+        html += '<details style="margin-top: 4px;"><summary style="font-size: 11px; cursor: pointer;">By severity</summary>';
+        html += '<div style="margin-top: 4px; font-size: 11px;">';
+        for (const [severity, count] of Object.entries(severityCounts).sort((a, b) => b[1] - a[1])) {
+            html += `<div class="stat-row"><span>${severity}:</span><span>${count}</span></div>`;
+        }
+        html += '</div></details></div>';
+    }
+
     for (const layerId of Object.keys(customLayers)) {
         const info = customLayers[layerId];
         const allFeatures = info.data.features;
@@ -460,7 +481,7 @@ export function updateStats() {
         html += '</div>';
     }
 
-    if (!coreLayers.paths.data && !coreLayers.lanes.data && Object.keys(customLayers).length === 0) {
+    if (!coreLayers.paths.data && !coreLayers.lanes.data && !coreLayers.collisions?.data && Object.keys(customLayers).length === 0) {
         html += '<p style="color: #888; font-style: italic;">Load data to see statistics</p>';
     }
 

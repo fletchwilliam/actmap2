@@ -232,18 +232,13 @@
                 <button class="quick-load-btn" onclick="window.appCallbacks.quickLoadDataset('community-path')">Community Path</button>
                 <button class="quick-load-btn" onclick="window.appCallbacks.quickLoadDataset('pedestrian-crossings')">Pedestrian Crossings</button>
                 <button class="quick-load-btn" onclick="window.appCallbacks.quickLoadDataset('onroad-cycle-lane')">Onroad Cycle Lane</button>
+                <button class="quick-load-btn" onclick="window.appCallbacks.quickLoadDataset('cyclist-collisions')">Cyclist Collisions</button>
             </div>
         </div>
 
         <!-- Add custom layer section -->
         <div class="add-layer-section">
             <h3>➕ Add Custom Layer</h3>
-            <div class="preset-buttons">
-                <button class="preset-btn" onclick="window.appCallbacks.applyPreset('crossings')">🚶 Crossings</button>
-                <button class="preset-btn" onclick="window.appCallbacks.applyPreset('bikeracks')">🅿️ Bike Racks</button>
-                <button class="preset-btn" onclick="window.appCallbacks.applyPreset('traffic')">🚦 Traffic Lights</button>
-                <button class="preset-btn" onclick="window.appCallbacks.applyPreset('custom')">📍 Custom</button>
-            </div>
             <div class="add-layer-form">
                 <input type="text" id="layerName" placeholder="Layer name (e.g., Pedestrian Crossings)">
                 <div class="form-row">
@@ -302,6 +297,26 @@
             <div class="legend-item">
                 <div class="legend-line" style="background: #a65628; height: 6px;"></div>
                 <span>Standard Pavement</span>
+            </div>
+
+            <h3 id="collisionLegendHeader" style="display: none;">Legend - Collisions</h3>
+            <div id="collisionLegend" style="display: none;">
+                <div class="legend-item">
+                    <span style="font-size: 16px; margin-right: 8px;">⚡</span>
+                    <span>Collision Location</span>
+                </div>
+                <div class="legend-item" style="font-size: 11px; margin-left: 24px;">
+                    <span style="display: inline-block; width: 12px; height: 12px; background: #dc3545; border-radius: 2px; margin-right: 6px;"></span>
+                    <span>Fatal</span>
+                </div>
+                <div class="legend-item" style="font-size: 11px; margin-left: 24px;">
+                    <span style="display: inline-block; width: 12px; height: 12px; background: #fd7e14; border-radius: 2px; margin-right: 6px;"></span>
+                    <span>Injury</span>
+                </div>
+                <div class="legend-item" style="font-size: 11px; margin-left: 24px;">
+                    <span style="display: inline-block; width: 12px; height: 12px; background: #ffc107; border-radius: 2px; margin-right: 6px;"></span>
+                    <span>Property Damage</span>
+                </div>
             </div>
 
             <div id="customLegend"></div>
