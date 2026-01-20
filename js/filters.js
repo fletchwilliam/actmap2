@@ -25,6 +25,22 @@ export function setFilterCallbacks(callbacks) {
  * @param {Object} filters - Filter configuration
  * @returns {Object} Filtered GeoJSON data
  */
+/**
+ * Parse hour range string to get hour number
+ * @param {string} hourRangeStr - Hour range like "9 AM - 10 AM"
+ * @returns {number} Starting hour (0-23)
+ */
+function parseHourFromRange(hourRangeStr) {
+    if (!hourRangeStr) return -1;
+    const match = hourRangeStr.match(/^(\d{1,2})\s*(AM|PM)/i);
+    if (!match) return -1;
+    let hour = parseInt(match[1]);
+    const ampm = match[2].toUpperCase();
+    if (ampm === 'PM' && hour !== 12) hour += 12;
+    if (ampm === 'AM' && hour === 12) hour = 0;
+    return hour;
+}
+
 export function applyFilters(data, filters) {
     if (!data || !data.features) return data;
     if (Object.keys(filters).length === 0) return data;
@@ -41,6 +57,13 @@ export function applyFilters(data, filters) {
                 if (typeof value === 'number') {
                     if (filterConfig.min !== undefined && value < filterConfig.min) return false;
                     if (filterConfig.max !== undefined && value > filterConfig.max) return false;
+                }
+            } else if (filterConfig.type === 'timeRange') {
+                // Handle time range filtering for HOUR_RANGE field
+                const hour = parseHourFromRange(value);
+                if (hour === -1) return true; // Can't parse, include it
+                if (hour < filterConfig.hourMin || hour > filterConfig.hourMax) {
+                    return false;
                 }
             }
         }
@@ -190,6 +213,50 @@ function buildFeedbackFilterSection() {
 }
 
 /**
+ * Format hour number to display string
+ * @param {number} hour - Hour (0-23)
+ * @returns {string} Formatted time string
+ */
+function formatHourDisplay(hour) {
+    if (hour === 0) return '12 AM';
+    if (hour === 12) return '12 PM';
+    if (hour < 12) return `${hour} AM`;
+    return `${hour - 12} PM`;
+}
+
+/**
+ * Build a time range slider for hour filtering
+ * @param {string} layerId - Layer ID
+ * @param {number} minHour - Current minimum hour
+ * @param {number} maxHour - Current maximum hour
+ * @returns {string} HTML content
+ */
+function buildTimeRangeSlider(layerId, minHour, maxHour) {
+    return `
+        <div class="filter-group">
+            <label>Time of Day</label>
+            <div class="time-range-slider">
+                <div class="time-range-display">
+                    <span id="timeRangeLabel-${layerId}">${formatHourDisplay(minHour)} - ${formatHourDisplay(maxHour)}</span>
+                </div>
+                <div class="dual-slider-container">
+                    <input type="range" min="0" max="23" value="${minHour}"
+                        class="dual-slider slider-min" id="timeMin-${layerId}"
+                        oninput="window.appCallbacks.updateTimeRangeFilter('${layerId}', 'min', this.value)">
+                    <input type="range" min="0" max="23" value="${maxHour}"
+                        class="dual-slider slider-max" id="timeMax-${layerId}"
+                        oninput="window.appCallbacks.updateTimeRangeFilter('${layerId}', 'max', this.value)">
+                </div>
+                <div class="time-range-labels">
+                    <span>12 AM</span>
+                    <span>12 PM</span>
+                    <span>11 PM</span>
+                </div>
+            </div>
+        </div>`;
+}
+
+/**
  * Build a filter section for a layer
  * @param {string} layerId - Layer ID
  * @param {string} layerName - Layer display name
@@ -224,6 +291,14 @@ function buildFilterSection(layerId, layerName, features, currentFilters) {
         // Initialize colors for this field
         state.initFilterColors(layerId, field, values);
         const fieldColors = filterColors[layerId]?.colors[field] || {};
+
+        // Special handling for HOUR_RANGE - use time slider
+        if (field === 'HOUR_RANGE') {
+            const currentMin = currentFilters[field]?.hourMin ?? 0;
+            const currentMax = currentFilters[field]?.hourMax ?? 23;
+            html += buildTimeRangeSlider(layerId, currentMin, currentMax);
+            continue;
+        }
 
         html += `
             <div class="filter-group">
@@ -531,6 +606,54 @@ export function selectNoneValues(layerId, field) {
  * Clear all filters for a layer
  * @param {string} layerId - Layer ID
  */
+/**
+ * Update time range filter
+ * @param {string} layerId - Layer ID
+ * @param {string} bound - 'min' or 'max'
+ * @param {string} value - Hour value (0-23)
+ */
+export function updateTimeRangeFilter(layerId, bound, value) {
+    const coreLayers = state.getCoreLayers();
+    const customLayers = state.getCustomLayers();
+
+    let layerInfo;
+    if (layerId === 'paths' || layerId === 'lanes' || layerId === 'collisions') {
+        layerInfo = coreLayers[layerId];
+    } else {
+        layerInfo = customLayers[layerId];
+    }
+
+    if (!layerInfo) return;
+
+    if (!layerInfo.filters) layerInfo.filters = {};
+    if (!layerInfo.filters['HOUR_RANGE']) {
+        layerInfo.filters['HOUR_RANGE'] = { type: 'timeRange', hourMin: 0, hourMax: 23 };
+    }
+
+    const hour = parseInt(value);
+    const otherSlider = bound === 'min' ? 'timeMax' : 'timeMin';
+    const otherValue = parseInt(document.getElementById(`${otherSlider}-${layerId}`)?.value || (bound === 'min' ? 23 : 0));
+
+    // Ensure min doesn't exceed max and vice versa
+    if (bound === 'min') {
+        layerInfo.filters['HOUR_RANGE'].hourMin = Math.min(hour, otherValue);
+        layerInfo.filters['HOUR_RANGE'].hourMax = Math.max(hour, otherValue);
+    } else {
+        layerInfo.filters['HOUR_RANGE'].hourMin = Math.min(hour, otherValue);
+        layerInfo.filters['HOUR_RANGE'].hourMax = Math.max(hour, otherValue);
+    }
+
+    // Update label
+    const label = document.getElementById(`timeRangeLabel-${layerId}`);
+    if (label) {
+        const minH = layerInfo.filters['HOUR_RANGE'].hourMin;
+        const maxH = layerInfo.filters['HOUR_RANGE'].hourMax;
+        label.textContent = `${formatHourDisplay(minH)} - ${formatHourDisplay(maxH)}`;
+    }
+
+    if (applyLayerFiltersCallback) applyLayerFiltersCallback(layerId);
+}
+
 export function clearFilters(layerId) {
     const coreLayers = state.getCoreLayers();
     const customLayers = state.getCustomLayers();
